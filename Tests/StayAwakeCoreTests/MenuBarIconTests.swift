@@ -3,9 +3,9 @@ import XCTest
 
 final class MenuBarIconTests: XCTestCase {
     func testIconFollowsTheSelectedModeOnly() {
-        XCTAssertEqual(MenuBarIcon.symbol(for: .sleep), "moon.fill")
-        XCTAssertEqual(MenuBarIcon.symbol(for: .awake), "sun.max.fill")
-        XCTAssertEqual(MenuBarIcon.symbol(for: .custom), "calendar")
+        XCTAssertEqual(MenuBarIcon.imageName(for: .sleep), "MenuBarAllowSleep")
+        XCTAssertEqual(MenuBarIcon.imageName(for: .awake), "MenuBarStayAwake")
+        XCTAssertEqual(MenuBarIcon.imageName(for: .custom), "MenuBarByRule")
     }
 
     func testStayAwakeOnAWeekendIsPausedButStillTheSelectedOption() {
@@ -14,7 +14,7 @@ final class MenuBarIconTests: XCTestCase {
         let paused = Schedule.standard.pause(weekday: 7, minute: 10 * 60 + 30, wifiConnected: true, onPower: true)
         XCTAssertEqual(paused, .offSchedule)
         XCTAssertFalse(SleepPolicy.shouldDisableSleep(mode: .awake, custom: .customDefault, weekday: 7, minute: 630, wifiConnected: true, onPower: true))
-        XCTAssertEqual(MenuBarIcon.symbol(for: .awake), "sun.max.fill")
+        XCTAssertEqual(MenuBarIcon.imageName(for: .awake), "MenuBarStayAwake")
     }
 
     func testAllowSleepStillLetsTheMacSleep() {
