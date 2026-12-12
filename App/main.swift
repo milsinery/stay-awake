@@ -465,9 +465,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func refresh(pauseReason: String?, disabled: Bool) {
-        // The calendar stands in for the sun when it's the By Rule mode keeping the Mac awake.
-        let symbol = !disabled ? "moon.fill" : mode == .custom ? "calendar" : "sun.max.fill"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: disabled ? L("Awake") : L("Sleep"))
+        // The icon shows the selected option (moon, sun or calendar), even while the schedule is paused.
+        let symbol = MenuBarIcon.symbol(for: mode)
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: mode == .sleep ? L("Sleep") : L("Awake"))
         image?.isTemplate = true
         statusItem.button?.image = image
         if let pauseReason {

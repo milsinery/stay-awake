@@ -66,7 +66,8 @@ final class ProjectContractTests: XCTestCase {
     }
 
     func testPreservedMenuBehaviorMarkers() throws {
-        let app = try text("App/main.swift")
+        // The three symbol names moved to Sources/StayAwakeCore/MenuBarIcon.swift.
+        let app = try text("App/main.swift") + (try text("Sources/StayAwakeCore/MenuBarIcon.swift"))
         XCTAssertTrue(app.contains("\"Allow Sleep\""))
         XCTAssertTrue(app.contains("\"Stay Awake\""))
         XCTAssertTrue(app.contains("\"By Rule\""))
@@ -92,9 +93,9 @@ final class ProjectContractTests: XCTestCase {
         let app = try text("App/main.swift")
         // The menu stays open after a row is clicked, so the periodic re-check must run in tracking modes too.
         XCTAssertTrue(app.contains("RunLoop.main.add(timer, forMode: .common)"))
-        // After the helper confirms a change the icon uses that state instead of re-reading pmset at once.
-        XCTAssertTrue(app.contains("actual = disabled"))
-        XCTAssertTrue(app.contains("refresh(pauseReason: reason, disabled: actual)"))
+        // The icon shows the selected option, not whether the schedule is keeping the Mac awake right now.
+        XCTAssertTrue(app.contains("MenuBarIcon.symbol(for: mode)"))
+        XCTAssertFalse(app.contains("!disabled ? \"moon.fill\""))
     }
 
     func testAppRegistersTheHelperAgainWhenMacOSReportsItNotFound() throws {
