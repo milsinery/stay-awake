@@ -333,7 +333,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Wi-Fi, power and the clock change on their own, so re-check them regularly.
         // Common modes: the menu stays open while a row is clicked, and in that tracking mode
         // a default-mode timer doesn't fire, so nothing would correct the icon until the menu closed.
-        let timer = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
+        let timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
             self?.apply(userInitiated: false)
         }
         RunLoop.main.add(timer, forMode: .common)
