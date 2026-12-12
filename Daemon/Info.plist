@@ -9,9 +9,9 @@
 	<key>CFBundleExecutable</key>
 	<string>StayAwakeDaemon</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1.1</string>
+	<string>1.1.2</string>
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
 	<key>LSMinimumSystemVersion</key>
