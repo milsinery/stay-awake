@@ -1,4 +1,5 @@
-// Renders the 1024×1024 app icon: `swift make-icon.swift icon-1024.png`
+// Renders the 1024×1024 app icon from AppIcon-source.png (the Stay Awake icon from milsinery.com):
+// `swift make-icon.swift icon-1024.png`
 import AppKit
 
 let size = 1024
@@ -7,6 +8,12 @@ let rep = NSBitmapImageRep(
     hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
 )!
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+
+let sourceURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("AppIcon-source.png")
+guard let source = NSImage(contentsOf: sourceURL) else {
+    FileHandle.standardError.write(Data("AppIcon-source.png not found at \(sourceURL.path)\n".utf8))
+    exit(1)
+}
 
 // Apple's macOS icon grid: an 824 pt body with a 100 pt margin.
 let body = NSRect(x: 100, y: 100, width: 824, height: 824)
@@ -22,33 +29,11 @@ NSColor.white.setFill()
 shape.fill()
 NSGraphicsContext.restoreGraphicsState()
 
-NSGradient(colors: [
-    NSColor(srgbRed: 1.00, green: 0.80, blue: 0.30, alpha: 1),
-    NSColor(srgbRed: 1.00, green: 0.55, blue: 0.16, alpha: 1),
-    NSColor(srgbRed: 0.93, green: 0.33, blue: 0.20, alpha: 1),
-])!.draw(in: shape, angle: -90)
-
-// Soft highlight in the upper half for depth.
+// The site artwork is a full square; fit it into the rounded body.
 NSGraphicsContext.saveGraphicsState()
 shape.addClip()
-NSGradient(colors: [NSColor.white.withAlphaComponent(0.28), NSColor.white.withAlphaComponent(0)])!
-    .draw(in: NSRect(x: body.minX, y: body.midY, width: body.width, height: body.height / 2), angle: -90)
-NSGraphicsContext.restoreGraphicsState()
-
-let config = NSImage.SymbolConfiguration(pointSize: 420, weight: .semibold)
-    .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
-let sun = NSImage(systemSymbolName: "sun.max.fill", accessibilityDescription: nil)!.withSymbolConfiguration(config)!
-let sunRect = NSRect(
-    x: body.midX - sun.size.width / 2, y: body.midY - sun.size.height / 2,
-    width: sun.size.width, height: sun.size.height
-)
-NSGraphicsContext.saveGraphicsState()
-let glow = NSShadow()
-glow.shadowOffset = NSSize(width: 0, height: -6)
-glow.shadowBlurRadius = 18
-glow.shadowColor = NSColor(srgbRed: 0.6, green: 0.2, blue: 0.0, alpha: 0.35)
-glow.set()
-sun.draw(in: sunRect)
+NSGraphicsContext.current?.imageInterpolation = .high
+source.draw(in: body, from: .zero, operation: .copy, fraction: 1)
 NSGraphicsContext.restoreGraphicsState()
 
 NSGraphicsContext.current = nil
