@@ -13,6 +13,8 @@
 		C10000000000000000000004 /* XPCContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000090 /* XPCContract.swift */; };
 		C10000000000000000000005 /* Schedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A1 /* Schedule.swift */; };
 		C10000000000000000000006 /* Disablesleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A2 /* Disablesleep.swift */; };
+		C100000000000000000000F1 /* HelperRegistration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F1 /* HelperRegistration.swift */; };
+		C100000000000000000000F2 /* MenuBarIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F2 /* MenuBarIcon.swift */; };
 		C10000000000000000000007 /* XPCClientRequirement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A3 /* XPCClientRequirement.swift */; };
 		C10000000000000000000010 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000077 /* Localizable.strings */; };
 		C10000000000000000000020 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B1 /* AppKit.framework */; };
@@ -85,6 +87,8 @@
 		A10000000000000000000090 /* XPCContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPCContract.swift; sourceTree = "<group>"; };
 		A100000000000000000000A1 /* Schedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Schedule.swift; sourceTree = "<group>"; };
 		A100000000000000000000A2 /* Disablesleep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Disablesleep.swift; sourceTree = "<group>"; };
+		A100000000000000000000F1 /* HelperRegistration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperRegistration.swift; sourceTree = "<group>"; };
+		A100000000000000000000F2 /* MenuBarIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIcon.swift; sourceTree = "<group>"; };
 		A100000000000000000000A3 /* XPCClientRequirement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPCClientRequirement.swift; sourceTree = "<group>"; };
 		A100000000000000000000B1 /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
 		A100000000000000000000B2 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -172,6 +176,8 @@
 			children = (
 				A100000000000000000000A1 /* Schedule.swift */,
 				A100000000000000000000A2 /* Disablesleep.swift */,
+				A100000000000000000000F1 /* HelperRegistration.swift */,
+				A100000000000000000000F2 /* MenuBarIcon.swift */,
 				A100000000000000000000A3 /* XPCClientRequirement.swift */,
 			);
 			path = Sources/StayAwakeCore;
@@ -348,6 +354,8 @@
 				C10000000000000000000004 /* XPCContract.swift in Sources */,
 				C10000000000000000000005 /* Schedule.swift in Sources */,
 				C10000000000000000000006 /* Disablesleep.swift in Sources */,
+				C100000000000000000000F1 /* HelperRegistration.swift in Sources */,
+				C100000000000000000000F2 /* MenuBarIcon.swift in Sources */,
 				C10000000000000000000007 /* XPCClientRequirement.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
