@@ -88,6 +88,22 @@ final class ProjectContractTests: XCTestCase {
         XCTAssertTrue(russian.contains("\"on battery\" = \"работает от батареи\""))
     }
 
+    func testIconFollowsTheHelperAndTheTimerTicksWhileTheMenuIsOpen() throws {
+        let app = try text("App/main.swift")
+        // The menu stays open after a row is clicked, so the periodic re-check must run in tracking modes too.
+        XCTAssertTrue(app.contains("RunLoop.main.add(timer, forMode: .common)"))
+        // After the helper confirms a change the icon uses that state instead of re-reading pmset at once.
+        XCTAssertTrue(app.contains("actual = disabled"))
+        XCTAssertTrue(app.contains("refresh(pauseReason: reason, disabled: actual)"))
+    }
+
+    func testWeekdayButtonsAreCirclesInTheSystemAccentColor() throws {
+        let app = try text("App/main.swift")
+        XCTAssertTrue(app.contains("Circle().fill(isOn ? Color(nsColor: .controlAccentColor)"))
+        XCTAssertTrue(app.contains(".frame(width: 30, height: 30)"))
+        XCTAssertTrue(app.contains(".contentShape(Circle())"))
+    }
+
     func testDaemonValidatesTheClientAndOnlyRunsPmset() throws {
         let daemon = try text("Daemon/main.swift")
         XCTAssertTrue(daemon.contains("setCodeSigningRequirement(SleepDaemon.clientRequirement)"))

@@ -190,7 +190,7 @@ private struct CustomScheduleMenuView: View {
         VStack(alignment: .leading, spacing: 6) {
             switch part {
             case .days:
-                HStack(spacing: 4) {
+                HStack(spacing: 0) {
                     ForEach(Schedule.orderedWeekdays, id: \.self) { weekday in
                         dayButton(weekday)
                     }
@@ -218,14 +218,19 @@ private struct CustomScheduleMenuView: View {
         return Button {
             days ^= bit
         } label: {
+            // A circle with the label centred. The menu is never the key window, so ask for the
+            // system accent colour explicitly: it follows System Settings and doesn't go grey.
             Text(Schedule.dayName(weekday))
                 .font(.system(size: 11, weight: .medium))
+                .lineLimit(1)
                 .foregroundStyle(isOn ? Color.white : Color.primary)
-                .frame(maxWidth: .infinity, minHeight: 24)
-                .background(RoundedRectangle(cornerRadius: 6).fill(isOn ? Color.accentColor : Color.primary.opacity(0.08)))
-                .contentShape(Rectangle())
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(isOn ? Color(nsColor: .controlAccentColor) : Color.primary.opacity(0.08)))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        // Seven equal cells share the row, so the circles are spread evenly across the menu width.
+        .frame(maxWidth: .infinity)
     }
 
     private func switchRow(_ title: String, isOn: Binding<Bool>) -> some View {
@@ -326,9 +331,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         registerDaemon()
         apply(userInitiated: false)
         // Wi-Fi, power and the clock change on their own, so re-check them regularly.
-        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+        // Common modes: the menu stays open while a row is clicked, and in that tracking mode
+        // a default-mode timer doesn't fire, so nothing would correct the icon until the menu closed.
+        let timer = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
             self?.apply(userInitiated: false)
         }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
         // Mode and Custom settings take effect as soon as they change in the menu.
         NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
@@ -419,25 +428,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !isTerminating else { return }
         let reason = pauseReason()
         let disabled = mode != .sleep && reason == nil
-        if disabled != isSleepDisabled() {
+        var actual = isSleepDisabled()
+        var changed = false
+        if disabled != actual {
             let service = SMAppService.daemon(plistName: SleepDaemon.plistName)
             if service.status != .enabled {
                 // Not approved yet: don't block the menu on a helper that cannot be reached.
                 if userInitiated {
                     promptForDaemonApproval(force: true)
                 }
-            } else if !daemonClient.setDisablesleep(disabled, waitUpTo: 3) {
+            } else if daemonClient.setDisablesleep(disabled, waitUpTo: 3) {
+                // The helper confirmed the change, so the icon follows it right away. Reading pmset
+                // again here can still return the old value for a moment after the helper replies.
+                actual = disabled
+                changed = true
+            } else {
                 NSLog("Stay Awake: could not set disablesleep \(disabled ? 1 : 0)")
                 if userInitiated {
                     promptForDaemonApproval(force: true)
                 }
             }
         }
-        refresh(pauseReason: reason)
+        refresh(pauseReason: reason, disabled: actual)
+        if changed {
+            // Check once against the system's own state, so the icon never keeps a wrong guess.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self, !self.isTerminating else { return }
+                self.refresh(pauseReason: self.pauseReason(), disabled: self.isSleepDisabled())
+            }
+        }
     }
 
-    private func refresh(pauseReason: String?) {
-        let disabled = isSleepDisabled()
+    private func refresh(pauseReason: String?, disabled: Bool) {
         // The calendar stands in for the sun when it's the By Rule mode keeping the Mac awake.
         let symbol = !disabled ? "moon.fill" : mode == .custom ? "calendar" : "sun.max.fill"
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: disabled ? L("Awake") : L("Sleep"))
