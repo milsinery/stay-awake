@@ -66,14 +66,14 @@ final class ProjectContractTests: XCTestCase {
     }
 
     func testPreservedMenuBehaviorMarkers() throws {
-        // The three symbol names moved to Sources/StayAwakeCore/MenuBarIcon.swift.
+        // The three icon names moved to Sources/StayAwakeCore/MenuBarIcon.swift.
         let app = try text("App/main.swift") + (try text("Sources/StayAwakeCore/MenuBarIcon.swift"))
         XCTAssertTrue(app.contains("\"Allow Sleep\""))
         XCTAssertTrue(app.contains("\"Stay Awake\""))
         XCTAssertTrue(app.contains("\"By Rule\""))
-        XCTAssertTrue(app.contains("\"sun.max.fill\""))
-        XCTAssertTrue(app.contains("\"calendar\""))
-        XCTAssertTrue(app.contains("\"moon.fill\""))
+        XCTAssertTrue(app.contains("\"MenuBarStayAwake\""))
+        XCTAssertTrue(app.contains("\"MenuBarByRule\""))
+        XCTAssertTrue(app.contains("\"MenuBarAllowSleep\""))
         XCTAssertTrue(app.contains("kVK_ANSI_S"))
         XCTAssertTrue(app.contains("controlKey | optionKey | cmdKey"))
         XCTAssertTrue(app.contains("withTimeInterval: 10"))
@@ -94,7 +94,7 @@ final class ProjectContractTests: XCTestCase {
         // The menu stays open after a row is clicked, so the periodic re-check must run in tracking modes too.
         XCTAssertTrue(app.contains("RunLoop.main.add(timer, forMode: .common)"))
         // The icon shows the selected option, not whether the schedule is keeping the Mac awake right now.
-        XCTAssertTrue(app.contains("MenuBarIcon.symbol(for: mode)"))
+        XCTAssertTrue(app.contains("MenuBarIcon.imageName(for: mode)"))
         XCTAssertFalse(app.contains("!disabled ? \"moon.fill\""))
     }
 

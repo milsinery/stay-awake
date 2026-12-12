@@ -465,10 +465,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func refresh(pauseReason: String?, disabled: Bool) {
-        // The icon shows the selected option (moon, sun or calendar), even while the schedule is paused.
-        let symbol = MenuBarIcon.symbol(for: mode)
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: mode == .sleep ? L("Sleep") : L("Awake"))
+        // The icon shows the selected option (Allow Sleep, Stay Awake or By Rule), even while the schedule is paused.
+        let image = NSImage(named: MenuBarIcon.imageName(for: mode))
+        image?.size = NSSize(width: MenuBarIcon.pointSize, height: MenuBarIcon.pointSize)
         image?.isTemplate = true
+        image?.accessibilityDescription = mode == .sleep ? L("Sleep") : L("Awake")
         statusItem.button?.image = image
         if let pauseReason {
             statusItem.button?.toolTip = String(format: L("Paused: %@"), pauseReason)

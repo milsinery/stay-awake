@@ -32,6 +32,7 @@
 		C10000000000000000000044 /* Disablesleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A2 /* Disablesleep.swift */; };
 		C10000000000000000000045 /* XPCClientRequirement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A3 /* XPCClientRequirement.swift */; };
 		C10000000000000000000050 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B7 /* Security.framework */; };
+		C100000000000000000000F3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F3 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,6 +99,7 @@
 		A100000000000000000000B6 /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = System/Library/Frameworks/Carbon.framework; sourceTree = SDKROOT; };
 		A100000000000000000000B7 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		A100000000000000000000C1 /* ExportOptions.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ExportOptions.plist; sourceTree = "<group>"; };
+		A100000000000000000000F3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -145,6 +147,7 @@
 				A10000000000000000000071 /* DaemonClient.swift */,
 				A10000000000000000000072 /* Uninstall.swift */,
 				A10000000000000000000077 /* Localizable.strings */,
+				A100000000000000000000F3 /* Assets.xcassets */,
 				A10000000000000000000073 /* Info.plist */,
 				A10000000000000000000074 /* StayAwake.entitlements */,
 			);
@@ -299,6 +302,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C10000000000000000000010 /* Localizable.strings in Resources */,
+				C100000000000000000000F3 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
