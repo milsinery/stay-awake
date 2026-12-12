@@ -17,5 +17,5 @@ public enum MenuBarIcon {
     }
 
     /// Height and width of the icon in the menu bar, in points.
-    public static let pointSize: Double = 18
+    public static let pointSize: Double = 16
 }
