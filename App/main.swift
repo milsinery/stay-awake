@@ -434,6 +434,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let service = SMAppService.daemon(plistName: SleepDaemon.plistName)
             if service.status != .enabled {
                 // Not approved yet: don't block the menu on a helper that cannot be reached.
+                // A helper macOS lost track of (e.g. after an update) is registered again, at most once a minute.
+                if service.status != .requiresApproval,
+                   HelperRegistration.mayRetry(lastAttempt: lastDaemonRegistrationAttempt, now: Date()) {
+                    registerDaemon()
+                }
                 if userInitiated {
                     promptForDaemonApproval(force: true)
                 }
@@ -512,22 +517,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func registerDaemon() {
-        let service = SMAppService.daemon(plistName: SleepDaemon.plistName)
+    private var lastDaemonRegistrationAttempt: Date?
+
+    private func helperStatus(_ service: SMAppService) -> HelperRegistrationStatus {
         switch service.status {
-        case .notRegistered:
-            do {
-                try service.register()
-            } catch {
-                NSLog("Stay Awake: helper registration failed: \(error.localizedDescription)")
-            }
-        case .notFound:
-            NSLog("Stay Awake: helper property list was not found in the app bundle")
-        case .enabled, .requiresApproval:
-            break
-        @unknown default:
-            break
+        case .enabled: return .enabled
+        case .requiresApproval: return .requiresApproval
+        case .notFound: return .notFound
+        case .notRegistered: return .notRegistered
+        @unknown default: return .notRegistered
         }
+    }
+
+    /// Makes sure macOS knows this copy's helper. After an update the status can be .notFound even
+    /// though the property list is in the bundle; that used to be only logged and the helper never ran.
+    private func registerDaemon() {
+        lastDaemonRegistrationAttempt = Date()
+        let service = SMAppService.daemon(plistName: SleepDaemon.plistName)
+        var registerFailed = false
+        for _ in 0..<3 {
+            switch HelperRegistration.step(for: helperStatus(service), registerFailed: registerFailed) {
+            case .register:
+                do {
+                    try service.register()
+                } catch {
+                    registerFailed = true
+                    NSLog("Stay Awake: helper registration failed (status \(service.status.rawValue)): \(error.localizedDescription)")
+                }
+            case .clearStaleRegistrationThenRegister:
+                NSLog("Stay Awake: clearing a stale helper registration")
+                try? service.unregister()
+                do {
+                    try service.register()
+                    registerFailed = false
+                } catch {
+                    NSLog("Stay Awake: helper registration failed after clearing (status \(service.status.rawValue)): \(error.localizedDescription)")
+                    return
+                }
+            case .askForApproval, .nothing:
+                break
+            }
+            if helperStatus(service) == .enabled || helperStatus(service) == .requiresApproval { break }
+        }
+        NSLog("Stay Awake: helper status \(service.status.rawValue)")
         if service.status == .requiresApproval {
             promptForDaemonApproval(force: false)
         }

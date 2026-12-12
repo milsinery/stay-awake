@@ -97,6 +97,15 @@ final class ProjectContractTests: XCTestCase {
         XCTAssertTrue(app.contains("refresh(pauseReason: reason, disabled: actual)"))
     }
 
+    func testAppRegistersTheHelperAgainWhenMacOSReportsItNotFound() throws {
+        let app = try text("App/main.swift")
+        // 1.1 logged "property list was not found" and never registered, so the helper never ran.
+        XCTAssertFalse(app.contains("helper property list was not found in the app bundle"))
+        XCTAssertTrue(app.contains("HelperRegistration.step(for:"))
+        XCTAssertTrue(app.contains("HelperRegistration.mayRetry("))
+        XCTAssertTrue(app.contains("clearStaleRegistrationThenRegister"))
+    }
+
     func testWeekdayButtonsAreCirclesInTheSystemAccentColor() throws {
         let app = try text("App/main.swift")
         XCTAssertTrue(app.contains("Circle().fill(isOn ? Color(nsColor: .controlAccentColor)"))
