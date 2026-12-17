@@ -4,6 +4,7 @@ import CoreWLAN
 import IOKit.ps
 import ServiceManagement
 import SwiftUI
+import SystemConfiguration
 
 // Strings come from <lang>.lproj/Localizable.strings; the English text is the key and the fallback.
 private func L(_ key: String) -> String {
@@ -268,6 +269,26 @@ private struct CustomScheduleMenuView: View {
     }
 }
 
+// Not part of any mode: Wi-Fi goes off when the VPN drops, with Allow Sleep selected too.
+private struct VPNLockMenuView: View {
+    @AppStorage("wifiOffWhenVPNDrops") private var isOn = false
+
+    var body: some View {
+        HStack {
+            Text(L("Turn off Wi-Fi when VPN drops"))
+            Spacer()
+            Toggle(L("Turn off Wi-Fi when VPN drops"), isOn: $isOn)
+                .labelsHidden()
+                .toggleStyle(MenuSwitchStyle())
+        }
+        .font(.system(size: 13))
+        .padding(.leading, 32)
+        .padding(.trailing, 14)
+        .padding(.vertical, 3)
+        .frame(width: 290)
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let sleepItem = NSMenuItem()
@@ -276,9 +297,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let customDaysItem = NSMenuItem()
     private let customHoursItem = NSMenuItem()
     private let customConditionsItem = NSMenuItem()
+    private let vpnItem = NSMenuItem()
     private let quitItem = NSMenuItem()
     private let daemonClient = DaemonClient()
     private var timer: Timer?
+    private var networkStore: SCDynamicStore?
+    private var vpnLock = VPNWifiLock()
     private var hotKeyRef: EventHotKeyRef?
     private var didPromptForDaemonApproval = false
     private var isTerminating = false
@@ -312,6 +336,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         customDaysItem.view = NSHostingView(rootView: CustomScheduleMenuView(part: .days))
         customHoursItem.view = NSHostingView(rootView: CustomScheduleMenuView(part: .hours))
         customConditionsItem.view = NSHostingView(rootView: CustomScheduleMenuView(part: .conditions))
+        vpnItem.view = NSHostingView(rootView: VPNLockMenuView())
         quitItem.view = NSHostingView(rootView: MenuRow(title: L("Quit"), shortcut: "⌘Q") { NSApp.terminate(nil) })
 
         let menu = NSMenu()
@@ -324,17 +349,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(customHoursItem)
         menu.addItem(customConditionsItem)
         menu.addItem(.separator())
+        menu.addItem(vpnItem)
+        menu.addItem(.separator())
         menu.addItem(quitItem)
         statusItem.menu = menu
 
         registerLoginItem()
         registerDaemon()
         apply(userInitiated: false)
+        watchVPN()
         // Wi-Fi, power and the clock change on their own, so re-check them regularly.
         // Common modes: the menu stays open while a row is clicked, and in that tracking mode
         // a default-mode timer doesn't fire, so nothing would correct the icon until the menu closed.
         let timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
             self?.apply(userInitiated: false)
+            // The store reports a drop at once; the tick only backs it up.
+            self?.checkVPN()
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
@@ -382,6 +412,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func isWifiConnected() -> Bool {
         guard let wifi = CWWiFiClient.shared().interface(), wifi.powerOn() else { return false }
         return wifi.wlanChannel() != nil
+    }
+
+    // The system network store tells us the moment an interface gains or loses its IPv4 address,
+    // so a VPN drop is seen within milliseconds instead of on the next 10 s tick.
+    private func watchVPN() {
+        var context = SCDynamicStoreContext(
+            version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
+            retain: nil, release: nil, copyDescription: nil
+        )
+        guard let store = SCDynamicStoreCreate(nil, "Stay Awake" as CFString, { _, _, info in
+            guard let info else { return }
+            Unmanaged<AppDelegate>.fromOpaque(info).takeUnretainedValue().checkVPN()
+        }, &context) else {
+            NSLog("Stay Awake: cannot watch the network, the VPN is checked every 10 s only")
+            return
+        }
+        SCDynamicStoreSetNotificationKeys(store, nil, [VPNWifiLock.ipv4KeyPattern] as CFArray)
+        if let source = SCDynamicStoreCreateRunLoopSource(nil, store, 0) {
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        }
+        networkStore = store
+        checkVPN()
+    }
+
+    private func interfacesWithIPv4() -> [String] {
+        guard let store = networkStore,
+              let keys = SCDynamicStoreCopyKeyList(store, VPNWifiLock.ipv4KeyPattern as CFString) as? [String] else {
+            return []
+        }
+        return keys.compactMap(VPNWifiLock.interface(fromKey:))
+    }
+
+    private func checkVPN() {
+        let vpnUp = VPNWifiLock.vpnIsUp(interfacesWithIPv4: interfacesWithIPv4())
+        if vpnLock.update(vpnUp: vpnUp, enabled: UserDefaults.standard.bool(forKey: "wifiOffWhenVPNDrops")) {
+            turnOffWifi()
+        }
+    }
+
+    // CoreWLAN, like the Wi-Fi check: no root needed, so the helper still runs only pmset.
+    private func turnOffWifi() {
+        guard let wifi = CWWiFiClient.shared().interface(), wifi.powerOn() else { return }
+        do {
+            try wifi.setPower(false)
+            NSLog("Stay Awake: the VPN dropped, Wi-Fi is off")
+        } catch {
+            NSLog("Stay Awake: the VPN dropped, but Wi-Fi could not be turned off: \(error.localizedDescription)")
+            // A silent failure would leave the Mac on Wi-Fi without the VPN, which is what the switch is for.
+            if #available(macOS 14.0, *) {
+                NSApp.activate()
+            } else {
+                NSApp.activate(ignoringOtherApps: true)
+            }
+            let alert = NSAlert()
+            alert.alertStyle = .critical
+            alert.messageText = L("Wi-Fi is still on")
+            alert.informativeText = String(format: L("The VPN dropped, but Stay Awake could not turn off Wi-Fi: %@. Turn it off in Control Center."), error.localizedDescription)
+            alert.runModal()
+        }
     }
 
     private func isOnPower() -> Bool {
@@ -491,7 +580,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // The Custom row changes height as its subtitle comes and goes; the open menu re-lays out to the new size.
     private func resizeMenuViews() {
-        for item in [sleepItem, awakeItem, customItem, customDaysItem, customHoursItem, customConditionsItem, quitItem] {
+        for item in [sleepItem, awakeItem, customItem, customDaysItem, customHoursItem, customConditionsItem, vpnItem, quitItem] {
             guard let view = item.view else { continue }
             view.layoutSubtreeIfNeeded()
             let size = view.fittingSize

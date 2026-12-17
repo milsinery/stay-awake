@@ -7,6 +7,7 @@ A macOS menu bar app that keeps your Mac awake — even with the lid closed — 
 - **Allow Sleep** — the Mac sleeps whenever macOS decides to.
 - **Stay Awake** — the Mac doesn't sleep on weekdays 8 AM – 8 PM while connected to Wi-Fi; otherwise it sleeps as usual.
 - **By Rule** — your own rule, set right in the menu once this mode is selected: days of the week, hours (all day or a range, overnight too), and whether to require Wi-Fi and the power adapter. By default it is every day, all day with no conditions, so the Mac never sleeps.
+- **Turn off Wi-Fi when VPN drops** — off by default and not part of any mode. When a VPN that was up goes down, Wi-Fi is turned off at once, every time, also when the VPN client drops the tunnel for sleep. Turn Wi-Fi back on yourself, then reconnect the VPN. With no VPN yet Wi-Fi stays on, so the VPN can connect. Ethernet and USB tethering are not touched.
 
 **⌃⌥⌘S** switches between Allow Sleep and Stay Awake from any app. The rule is re-checked every 10 seconds, so the Mac goes back to staying awake by itself in the morning or once Wi-Fi reconnects.
 
@@ -23,6 +24,8 @@ Stay Awake does not ask for an admin password and does not install a sudoers rul
 The helper allows sleep again when the app quits, when the last connection drops, when it is unregistered, when `pmset` fails while trying to keep the Mac awake, and whenever the helper itself starts — including after a crash, because launchd restarts it and startup sets `disablesleep` back to `0`.
 
 The power adapter is checked through IOKit. Wi-Fi is checked through CoreWLAN rather than `NWPathMonitor`, which reports Wi-Fi as unavailable while a VPN is active.
+
+A VPN is a `utun`, `ipsec` or `ppp` interface with an IPv4 address (macOS keeps `utun0`–`utun3` for itself, without one). The app watches the system network store, so a drop is seen as soon as the client removes the address, and turns Wi-Fi off through CoreWLAN, without root. A tunnel that dies silently keeps its address until the VPN client's own keepalive gives up, so that case is only as fast as the client.
 
 ## First launch
 

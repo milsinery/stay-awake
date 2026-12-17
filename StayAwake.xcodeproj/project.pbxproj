@@ -15,6 +15,7 @@
 		C10000000000000000000006 /* Disablesleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A2 /* Disablesleep.swift */; };
 		C100000000000000000000F1 /* HelperRegistration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F1 /* HelperRegistration.swift */; };
 		C100000000000000000000F2 /* MenuBarIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F2 /* MenuBarIcon.swift */; };
+		C100000000000000000000F4 /* VPNWifiLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F4 /* VPNWifiLock.swift */; };
 		C10000000000000000000007 /* XPCClientRequirement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A3 /* XPCClientRequirement.swift */; };
 		C10000000000000000000010 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000077 /* Localizable.strings */; };
 		C10000000000000000000020 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B1 /* AppKit.framework */; };
@@ -23,6 +24,7 @@
 		C10000000000000000000023 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B4 /* IOKit.framework */; };
 		C10000000000000000000024 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B5 /* ServiceManagement.framework */; };
 		C10000000000000000000025 /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B6 /* Carbon.framework */; };
+		C10000000000000000000026 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B8 /* SystemConfiguration.framework */; };
 		C10000000000000000000030 /* StayAwakeDaemon in Copy Daemon */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* StayAwakeDaemon */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		C10000000000000000000031 /* com.milsinery.stay-awake.daemon.plist in Copy Launch Daemon Plist */ = {isa = PBXBuildFile; fileRef = A10000000000000000000082 /* com.milsinery.stay-awake.daemon.plist */; };
 		C10000000000000000000040 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000080 /* main.swift */; };
@@ -90,6 +92,7 @@
 		A100000000000000000000A2 /* Disablesleep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Disablesleep.swift; sourceTree = "<group>"; };
 		A100000000000000000000F1 /* HelperRegistration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperRegistration.swift; sourceTree = "<group>"; };
 		A100000000000000000000F2 /* MenuBarIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIcon.swift; sourceTree = "<group>"; };
+		A100000000000000000000F4 /* VPNWifiLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VPNWifiLock.swift; sourceTree = "<group>"; };
 		A100000000000000000000A3 /* XPCClientRequirement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPCClientRequirement.swift; sourceTree = "<group>"; };
 		A100000000000000000000B1 /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
 		A100000000000000000000B2 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -98,6 +101,7 @@
 		A100000000000000000000B5 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
 		A100000000000000000000B6 /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = System/Library/Frameworks/Carbon.framework; sourceTree = SDKROOT; };
 		A100000000000000000000B7 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		A100000000000000000000B8 /* SystemConfiguration.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemConfiguration.framework; path = System/Library/Frameworks/SystemConfiguration.framework; sourceTree = SDKROOT; };
 		A100000000000000000000C1 /* ExportOptions.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ExportOptions.plist; sourceTree = "<group>"; };
 		A100000000000000000000F3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -113,6 +117,7 @@
 				C10000000000000000000023 /* IOKit.framework in Frameworks */,
 				C10000000000000000000024 /* ServiceManagement.framework in Frameworks */,
 				C10000000000000000000025 /* Carbon.framework in Frameworks */,
+				C10000000000000000000026 /* SystemConfiguration.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -181,6 +186,7 @@
 				A100000000000000000000A2 /* Disablesleep.swift */,
 				A100000000000000000000F1 /* HelperRegistration.swift */,
 				A100000000000000000000F2 /* MenuBarIcon.swift */,
+				A100000000000000000000F4 /* VPNWifiLock.swift */,
 				A100000000000000000000A3 /* XPCClientRequirement.swift */,
 			);
 			path = Sources/StayAwakeCore;
@@ -213,6 +219,7 @@
 				A100000000000000000000B5 /* ServiceManagement.framework */,
 				A100000000000000000000B6 /* Carbon.framework */,
 				A100000000000000000000B7 /* Security.framework */,
+				A100000000000000000000B8 /* SystemConfiguration.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -360,6 +367,7 @@
 				C10000000000000000000006 /* Disablesleep.swift in Sources */,
 				C100000000000000000000F1 /* HelperRegistration.swift in Sources */,
 				C100000000000000000000F2 /* MenuBarIcon.swift in Sources */,
+				C100000000000000000000F4 /* VPNWifiLock.swift in Sources */,
 				C10000000000000000000007 /* XPCClientRequirement.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

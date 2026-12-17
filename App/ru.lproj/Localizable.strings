@@ -12,6 +12,11 @@
 "Only on Wi-Fi" = "Только при Wi-Fi";
 "Only on power adapter" = "Только от сети";
 
+/* VPN */
+"Turn off Wi-Fi when VPN drops" = "Выключать Wi-Fi при обрыве VPN";
+"Wi-Fi is still on" = "Wi-Fi всё ещё включён";
+"The VPN dropped, but Stay Awake could not turn off Wi-Fi: %@. Turn it off in Control Center." = "VPN оборвался, но Stay Awake не смог выключить Wi-Fi: %@. Выключите его в Пункте управления.";
+
 /* Rule summaries */
 "No days selected" = "Дни не выбраны";
 "Always" = "Всегда";
