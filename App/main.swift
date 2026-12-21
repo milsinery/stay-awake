@@ -33,9 +33,12 @@ extension Schedule {
         let calendar = Calendar.current
         let weekday = calendar.component(.weekday, from: now)
         let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
-        switch pause(weekday: weekday, minute: minute, wifiConnected: wifiConnected(), onPower: onPower()) {
-        case nil:
-            return nil
+        return pause(weekday: weekday, minute: minute, wifiConnected: wifiConnected(), onPower: onPower())
+            .map(Schedule.text(for:))
+    }
+
+    static func text(for pause: Pause) -> String {
+        switch pause {
         case .noWifi:
             return L("no Wi-Fi or Ethernet")
         case .onBattery:
@@ -96,6 +99,14 @@ private final class Hover: ObservableObject {
     @Published var row: String?
 }
 
+// Why the selected mode isn't keeping the Mac awake right now, shown under it in the menu.
+// The icon's tooltip says the same, but macOS doesn't show tooltips of menu bar items.
+private final class MenuState: ObservableObject {
+    static let shared = MenuState()
+    @Published var pauseNote: String?
+    @Published var width = CGFloat(MenuLayout.minWidth)
+}
+
 // A menu row drawn as a SwiftUI view: picking a regular menu item would close the menu.
 // Quit uses it too, so all rows share one text inset.
 private struct MenuRow: View {
@@ -107,6 +118,7 @@ private struct MenuRow: View {
     @AppStorage("mode") private var current = Mode.awake.rawValue
     // A plain observable instead of @State: the command line toolchain lacks the SwiftUI macro plugin.
     @ObservedObject private var hover = Hover.shared
+    @ObservedObject private var state = MenuState.shared
 
     var body: some View {
         let isSelected = mode?.rawValue == current
@@ -127,8 +139,15 @@ private struct MenuRow: View {
                             .foregroundStyle(secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if isSelected, let note = state.pauseNote {
+                        Text(note)
+                            .font(.system(size: 11))
+                            .foregroundStyle(secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                Spacer()
+                // The text column fills the row instead of sharing it with a spacer, so a subtitle wraps only at the edge.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if let shortcut {
                     Text(shortcut).foregroundStyle(secondary)
                 }
@@ -151,7 +170,7 @@ private struct MenuRow: View {
             }
         }
         .padding(.horizontal, 5)
-        .frame(width: 290)
+        .frame(width: state.width)
     }
 }
 
@@ -188,12 +207,14 @@ private struct CustomScheduleMenuView: View {
     @AppStorage("customEnd") private var end = Schedule.customDefault.end
     @AppStorage("customWifi") private var wifi = Schedule.customDefault.wifi
     @AppStorage("customPower") private var power = Schedule.customDefault.power
+    @ObservedObject private var state = MenuState.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             switch part {
             case .days:
-                HStack(spacing: 0) {
+                // Fixed gaps from the text's edge: a wider menu doesn't spread the circles apart.
+                HStack(spacing: 6) {
                     ForEach(Schedule.orderedWeekdays, id: \.self) { weekday in
                         dayButton(weekday)
                     }
@@ -212,7 +233,7 @@ private struct CustomScheduleMenuView: View {
         .padding(.leading, 32)
         .padding(.trailing, 14)
         .padding(.vertical, 3)
-        .frame(width: 290)
+        .frame(width: state.width)
     }
 
     private func dayButton(_ weekday: Int) -> some View {
@@ -232,8 +253,6 @@ private struct CustomScheduleMenuView: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        // Seven equal cells share the row, so the circles are spread evenly across the menu width.
-        .frame(maxWidth: .infinity)
     }
 
     private func switchRow(_ title: String, isOn: Binding<Bool>) -> some View {
@@ -285,6 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hotKeyRef: EventHotKeyRef?
     private var didPromptForDaemonApproval = false
     private var isTerminating = false
+    private var isMenuOpen = false
 
     private var mode: Mode {
         get { UserDefaults.standard.string(forKey: "mode").flatMap(Mode.init) ?? .awake }
@@ -421,7 +441,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return schedule.pauseReason(at: Date(), wifiConnected: isNetworkConnected, onPower: isOnPower)
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        isMenuOpen = true
+    }
+
     func menuDidClose(_ menu: NSMenu) {
+        isMenuOpen = false
         Hover.shared.row = nil
     }
 
@@ -494,8 +519,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         image?.isTemplate = true
         image?.accessibilityDescription = mode == .sleep ? L("Sleep") : L("Awake")
         statusItem.button?.image = image
-        if let pauseReason {
-            statusItem.button?.toolTip = String(format: L("Paused: %@"), pauseReason)
+        // Dimmed while the selected mode lets the Mac sleep, the way macOS shows an inactive menu bar item.
+        statusItem.button?.appearsDisabled = pauseReason != nil
+        let pauseNote = pauseReason.map { String(format: L("Now Mac sleeps as usual: %@"), $0) }
+        MenuState.shared.pauseNote = pauseNote
+        // An open menu grows with its rows but never narrows, so while it is open the rows only widen.
+        let width = menuWidth()
+        MenuState.shared.width = isMenuOpen ? max(MenuState.shared.width, width) : width
+        if let pauseNote {
+            statusItem.button?.toolTip = pauseNote
         } else if disabled {
             statusItem.button?.toolTip = mode == .custom
                 ? L("Mac stays awake by your rule, even with the lid closed")
@@ -512,7 +544,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.async { self.resizeMenuViews() }
     }
 
-    // The Custom row changes height as its subtitle comes and goes; the open menu re-lays out to the new size.
+    // As wide as the longest subtitle or pause note the open menu can show, so they stay on one line.
+    private func menuWidth() -> CGFloat {
+        // Every mode's lines count, since the mode can be switched with the menu open.
+        var lines = [L("macOS default"), Schedule.standard.summary, Schedule.custom.summary]
+        lines += Schedule.Pause.allCases.map { String(format: L("Now Mac sleeps as usual: %@"), Schedule.text(for: $0)) }
+        // Measured with SwiftUI, which draws them: NSString measures the same text a few points narrower.
+        let longest = lines.map { NSHostingView(rootView: Text($0).font(.system(size: 11)).fixedSize()).fittingSize.width }.max() ?? 0
+        return CGFloat(MenuLayout.width(forLongestLine: Double(longest)))
+    }
+
+    // Rows change height as their subtitle and pause note come and go; the open menu re-lays out to the new size.
     private func resizeMenuViews() {
         for item in [sleepItem, awakeItem, customItem, customDaysItem, customHoursItem, customConditionsItem, quitItem] {
             guard let view = item.view else { continue }

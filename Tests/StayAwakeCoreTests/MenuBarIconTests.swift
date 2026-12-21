@@ -17,6 +17,12 @@ final class MenuBarIconTests: XCTestCase {
         XCTAssertEqual(MenuBarIcon.imageName(for: .awake), "MenuBarStayAwake")
     }
 
+    func testMenuIsAsWideAsItsLongestLineWithinLimits() {
+        XCTAssertEqual(MenuLayout.width(forLongestLine: 100), 290)
+        XCTAssertEqual(MenuLayout.width(forLongestLine: 300.5), 347)
+        XCTAssertEqual(MenuLayout.width(forLongestLine: 600), 400)
+    }
+
     func testAllowSleepStillLetsTheMacSleep() {
         XCTAssertFalse(SleepPolicy.shouldDisableSleep(mode: .sleep, custom: .customDefault, weekday: 2, minute: 630, wifiConnected: true, onPower: true))
     }

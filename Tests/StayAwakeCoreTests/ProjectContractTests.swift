@@ -84,7 +84,7 @@ final class ProjectContractTests: XCTestCase {
 
         let russian = try text("App/ru.lproj/Localizable.strings")
         XCTAssertTrue(russian.contains("\"Allow Sleep\" = \"Разрешить сон\""))
-        XCTAssertTrue(russian.contains("\"Stay Awake\" = \"Не засыпать\""))
+        XCTAssertTrue(russian.contains("\"Stay Awake\" = \"Бодрствовать\""))
         XCTAssertTrue(russian.contains("\"By Rule\" = \"По правилу\""))
         XCTAssertTrue(russian.contains("\"no Wi-Fi or Ethernet\" = \"нет Wi-Fi и кабеля\""))
         XCTAssertTrue(russian.contains("\"on battery\" = \"работает от батареи\""))
@@ -97,6 +97,11 @@ final class ProjectContractTests: XCTestCase {
         // The icon shows the selected option, not whether the schedule is keeping the Mac awake right now.
         XCTAssertTrue(app.contains("MenuBarIcon.imageName(for: mode)"))
         XCTAssertFalse(app.contains("!disabled ? \"moon.fill\""))
+        // While the selected mode lets the Mac sleep, the icon is dimmed and the menu says why under the mode.
+        XCTAssertTrue(app.contains("appearsDisabled = pauseReason != nil"))
+        XCTAssertTrue(app.contains("if isSelected, let note = state.pauseNote"))
+        let russian = try text("App/ru.lproj/Localizable.strings")
+        XCTAssertTrue(russian.contains("\"Now Mac sleeps as usual: %@\" = \"Сейчас Мак засыпает как обычно: %@\""))
     }
 
     func testAppRegistersTheHelperAgainWhenMacOSReportsItNotFound() throws {

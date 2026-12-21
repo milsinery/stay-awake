@@ -1,7 +1,7 @@
 /* Menu */
 "Allow Sleep" = "Разрешить сон";
 "macOS default" = "Как обычно в macOS";
-"Stay Awake" = "Не засыпать";
+"Stay Awake" = "Бодрствовать";
 "By Rule" = "По правилу";
 "Quit" = "Выйти";
 
@@ -24,13 +24,13 @@
 /* Menu bar icon */
 "Awake" = "Не засыпает";
 "Sleep" = "Засыпает";
-"Paused: %@" = "На паузе: %@";
+"Now Mac sleeps as usual: %@" = "Сейчас Мак засыпает как обычно: %@";
 "no Wi-Fi or Ethernet" = "нет Wi-Fi и кабеля";
 "on battery" = "работает от батареи";
 "off schedule" = "вне расписания";
-"Mac stays awake, even with the lid closed" = "Mac не уснёт, даже с закрытой крышкой";
-"Mac stays awake by your rule, even with the lid closed" = "Mac не уснёт по вашему правилу, даже с закрытой крышкой";
-"Mac sleeps as usual" = "Mac засыпает как обычно";
+"Mac stays awake, even with the lid closed" = "Мак не уснёт, даже с закрытой крышкой";
+"Mac stays awake by your rule, even with the lid closed" = "Мак не уснёт по вашему правилу, даже с закрытой крышкой";
+"Mac sleeps as usual" = "Мак засыпает как обычно";
 
 /* Helper approval. There is no menu switch for opening the app at login. */
 "Allow the Stay Awake helper" = "Разрешите фоновую программу Stay Awake";

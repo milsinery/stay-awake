@@ -29,7 +29,7 @@ public struct Schedule: Equatable {
         days & (1 << (weekday - 1)) != 0
     }
 
-    public enum Pause: Equatable {
+    public enum Pause: Equatable, CaseIterable {
         case noWifi
         case onBattery
         case offSchedule
