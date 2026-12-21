@@ -213,10 +213,9 @@ private struct CustomScheduleMenuView: View {
         VStack(alignment: .leading, spacing: 6) {
             switch part {
             case .days:
-                // The first and last circles line up with the text and the switches; the gaps are equal.
-                HStack(spacing: 0) {
-                    ForEach(Array(Schedule.orderedWeekdays.enumerated()), id: \.element) { index, weekday in
-                        if index > 0 { Spacer(minLength: 0) }
+                // Fixed gaps from the text's edge: a wider menu doesn't spread the circles apart.
+                HStack(spacing: 6) {
+                    ForEach(Schedule.orderedWeekdays, id: \.self) { weekday in
                         dayButton(weekday)
                     }
                 }
