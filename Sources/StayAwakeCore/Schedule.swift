@@ -1,6 +1,7 @@
 import Foundation
 
-/// When Stay Awake holds: selected days and hours, optionally only on Wi-Fi or on power.
+/// When Stay Awake holds: selected days and hours, optionally only on Wi-Fi or Ethernet, or on power.
+/// `wifi` and `wifiConnected` keep their names, because the rule is stored under `customWifi`: a cable counts too.
 /// Weekday numbers match `Calendar`: 1 is Sunday. Day bits use the same order, Sunday = bit 0.
 public struct Schedule: Equatable {
     public var days: Int

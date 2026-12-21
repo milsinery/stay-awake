@@ -78,6 +78,7 @@ final class ProjectContractTests: XCTestCase {
         XCTAssertTrue(app.contains("controlKey | optionKey | cmdKey"))
         XCTAssertTrue(app.contains("withTimeInterval: 10"))
         XCTAssertTrue(app.contains("CWWiFiClient"))
+        XCTAssertTrue(app.contains("kSCNetworkInterfaceTypeEthernet"))
         XCTAssertTrue(app.contains("kIOPMACPowerKey"))
         XCTAssertTrue(app.contains("⌃⌥⌘S"))
 
@@ -85,7 +86,7 @@ final class ProjectContractTests: XCTestCase {
         XCTAssertTrue(russian.contains("\"Allow Sleep\" = \"Разрешить сон\""))
         XCTAssertTrue(russian.contains("\"Stay Awake\" = \"Не засыпать\""))
         XCTAssertTrue(russian.contains("\"By Rule\" = \"По правилу\""))
-        XCTAssertTrue(russian.contains("\"no Wi-Fi\" = \"нет Wi-Fi\""))
+        XCTAssertTrue(russian.contains("\"no Wi-Fi or Ethernet\" = \"нет Wi-Fi и кабеля\""))
         XCTAssertTrue(russian.contains("\"on battery\" = \"работает от батареи\""))
     }
 

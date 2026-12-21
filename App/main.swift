@@ -4,6 +4,7 @@ import CoreWLAN
 import IOKit.ps
 import ServiceManagement
 import SwiftUI
+import SystemConfiguration
 
 // Strings come from <lang>.lproj/Localizable.strings; the English text is the key and the fallback.
 private func L(_ key: String) -> String {
@@ -36,7 +37,7 @@ extension Schedule {
         case nil:
             return nil
         case .noWifi:
-            return L("no Wi-Fi")
+            return L("no Wi-Fi or Ethernet")
         case .onBattery:
             return L("on battery")
         case .offSchedule:
@@ -52,7 +53,7 @@ extension Schedule {
         } else {
             parts.append(daysSummary + (allDay ? "" : " \(Schedule.time(start)) – \(Schedule.time(end))"))
         }
-        if wifi { parts.append(L("on Wi-Fi")) }
+        if wifi { parts.append(L("on Wi-Fi or Ethernet")) }
         if power { parts.append(L("on power")) }
         return parts.joined(separator: ", ")
     }
@@ -201,7 +202,7 @@ private struct CustomScheduleMenuView: View {
                 timeRow(L("From"), minutes: $start)
                 timeRow(L("To"), minutes: $end)
             case .conditions:
-                switchRow(L("Only on Wi-Fi"), isOn: $wifi)
+                switchRow(L("Only on Wi-Fi or Ethernet"), isOn: $wifi)
                 switchRow(L("Only on power adapter"), isOn: $power)
             }
         }
@@ -330,7 +331,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         registerLoginItem()
         registerDaemon()
         apply(userInitiated: false)
-        // Wi-Fi, power and the clock change on their own, so re-check them regularly.
+        // The network, power and the clock change on their own, so re-check them regularly.
         // Common modes: the menu stays open while a row is clicked, and in that tracking mode
         // a default-mode timer doesn't fire, so nothing would correct the icon until the menu closed.
         let timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
@@ -384,6 +385,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return wifi.wlanChannel() != nil
     }
 
+    // A cable counts like Wi-Fi: an Ethernet port (built-in, adapter or dock) that has an IPv4 address.
+    // An unplugged port has none.
+    private func isEthernetConnected() -> Bool {
+        guard let interfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface],
+              let store = SCDynamicStoreCreate(nil, "Stay Awake" as CFString, nil, nil) else {
+            return false
+        }
+        return interfaces.contains { interface in
+            guard SCNetworkInterfaceGetInterfaceType(interface) as String? == kSCNetworkInterfaceTypeEthernet as String,
+                  let name = SCNetworkInterfaceGetBSDName(interface) as String? else {
+                return false
+            }
+            return SCDynamicStoreCopyValue(store, "State:/Network/Interface/\(name)/IPv4" as CFString) != nil
+        }
+    }
+
+    private func isNetworkConnected() -> Bool {
+        isWifiConnected() || isEthernetConnected()
+    }
+
     private func isOnPower() -> Bool {
         IOPSGetProvidingPowerSourceType(nil)?.takeRetainedValue() as String? == kIOPMACPowerKey
     }
@@ -395,7 +416,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .awake: schedule = .standard
         case .custom: schedule = .custom
         }
-        return schedule.pauseReason(at: Date(), wifiConnected: isWifiConnected, onPower: isOnPower)
+        return schedule.pauseReason(at: Date(), wifiConnected: isNetworkConnected, onPower: isOnPower)
     }
 
     func menuDidClose(_ menu: NSMenu) {
