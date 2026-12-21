@@ -305,6 +305,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hotKeyRef: EventHotKeyRef?
     private var didPromptForDaemonApproval = false
     private var isTerminating = false
+    private var isMenuOpen = false
 
     private var mode: Mode {
         get { UserDefaults.standard.string(forKey: "mode").flatMap(Mode.init) ?? .awake }
@@ -441,7 +442,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return schedule.pauseReason(at: Date(), wifiConnected: isNetworkConnected, onPower: isOnPower)
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        isMenuOpen = true
+    }
+
     func menuDidClose(_ menu: NSMenu) {
+        isMenuOpen = false
         Hover.shared.row = nil
     }
 
@@ -518,7 +524,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.appearsDisabled = pauseReason != nil
         let pauseNote = pauseReason.map { String(format: L("Now Mac sleeps as usual: %@"), $0) }
         MenuState.shared.pauseNote = pauseNote
-        MenuState.shared.width = menuWidth()
+        // An open menu grows with its rows but never narrows, so while it is open the rows only widen.
+        let width = menuWidth()
+        MenuState.shared.width = isMenuOpen ? max(MenuState.shared.width, width) : width
         if let pauseNote {
             statusItem.button?.toolTip = pauseNote
         } else if disabled {
@@ -538,13 +546,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // As wide as the longest subtitle or pause note the open menu can show, so they stay on one line.
-    // Every possible note counts, not just the current one, so the menu doesn't change width while open.
     private func menuWidth() -> CGFloat {
-        var lines = [L("macOS default"), Schedule.standard.summary]
-        if mode != .custom { lines.append(Schedule.custom.summary) }
-        if mode != .sleep {
-            lines += Schedule.Pause.allCases.map { String(format: L("Now Mac sleeps as usual: %@"), Schedule.text(for: $0)) }
-        }
+        // Every mode's lines count, since the mode can be switched with the menu open.
+        var lines = [L("macOS default"), Schedule.standard.summary, Schedule.custom.summary]
+        lines += Schedule.Pause.allCases.map { String(format: L("Now Mac sleeps as usual: %@"), Schedule.text(for: $0)) }
         // Measured with SwiftUI, which draws them: NSString measures the same text a few points narrower.
         let longest = lines.map { NSHostingView(rootView: Text($0).font(.system(size: 11)).fixedSize()).fittingSize.width }.max() ?? 0
         return CGFloat(MenuLayout.width(forLongestLine: Double(longest)))
