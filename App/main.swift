@@ -121,9 +121,11 @@ private struct MenuRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
                     if let subtitle = subtitle() {
+                        // Wraps instead of ending in "…": "on Wi-Fi or Ethernet" made the Stay Awake summary longer than the row.
                         Text(subtitle)
                             .font(.system(size: 11))
                             .foregroundStyle(secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer()
