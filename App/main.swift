@@ -96,6 +96,13 @@ private final class Hover: ObservableObject {
     @Published var row: String?
 }
 
+// Why the selected mode isn't keeping the Mac awake right now, shown under it in the menu.
+// The icon's tooltip says the same, but macOS doesn't show tooltips of menu bar items.
+private final class MenuState: ObservableObject {
+    static let shared = MenuState()
+    @Published var pauseNote: String?
+}
+
 // A menu row drawn as a SwiftUI view: picking a regular menu item would close the menu.
 // Quit uses it too, so all rows share one text inset.
 private struct MenuRow: View {
@@ -107,6 +114,7 @@ private struct MenuRow: View {
     @AppStorage("mode") private var current = Mode.awake.rawValue
     // A plain observable instead of @State: the command line toolchain lacks the SwiftUI macro plugin.
     @ObservedObject private var hover = Hover.shared
+    @ObservedObject private var state = MenuState.shared
 
     var body: some View {
         let isSelected = mode?.rawValue == current
@@ -123,6 +131,12 @@ private struct MenuRow: View {
                     if let subtitle = subtitle() {
                         // Wraps instead of ending in "…": "on Wi-Fi or Ethernet" made the Stay Awake summary longer than the row.
                         Text(subtitle)
+                            .font(.system(size: 11))
+                            .foregroundStyle(secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if isSelected, let note = state.pauseNote {
+                        Text(note)
                             .font(.system(size: 11))
                             .foregroundStyle(secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -193,8 +207,10 @@ private struct CustomScheduleMenuView: View {
         VStack(alignment: .leading, spacing: 6) {
             switch part {
             case .days:
+                // The first and last circles line up with the text and the switches; the gaps are equal.
                 HStack(spacing: 0) {
-                    ForEach(Schedule.orderedWeekdays, id: \.self) { weekday in
+                    ForEach(Array(Schedule.orderedWeekdays.enumerated()), id: \.element) { index, weekday in
+                        if index > 0 { Spacer(minLength: 0) }
                         dayButton(weekday)
                     }
                 }
@@ -232,8 +248,6 @@ private struct CustomScheduleMenuView: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        // Seven equal cells share the row, so the circles are spread evenly across the menu width.
-        .frame(maxWidth: .infinity)
     }
 
     private func switchRow(_ title: String, isOn: Binding<Bool>) -> some View {
@@ -494,8 +508,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         image?.isTemplate = true
         image?.accessibilityDescription = mode == .sleep ? L("Sleep") : L("Awake")
         statusItem.button?.image = image
-        if let pauseReason {
-            statusItem.button?.toolTip = String(format: L("Paused: %@"), pauseReason)
+        // Dimmed while the selected mode lets the Mac sleep, the way macOS shows an inactive menu bar item.
+        statusItem.button?.appearsDisabled = pauseReason != nil
+        let pauseNote = pauseReason.map { String(format: L("Now Mac sleeps as usual: %@"), $0) }
+        MenuState.shared.pauseNote = pauseNote
+        if let pauseNote {
+            statusItem.button?.toolTip = pauseNote
         } else if disabled {
             statusItem.button?.toolTip = mode == .custom
                 ? L("Mac stays awake by your rule, even with the lid closed")
@@ -512,7 +530,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.async { self.resizeMenuViews() }
     }
 
-    // The Custom row changes height as its subtitle comes and goes; the open menu re-lays out to the new size.
+    // Rows change height as their subtitle and pause note come and go; the open menu re-lays out to the new size.
     private func resizeMenuViews() {
         for item in [sleepItem, awakeItem, customItem, customDaysItem, customHoursItem, customConditionsItem, quitItem] {
             guard let view = item.view else { continue }

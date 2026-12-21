@@ -97,6 +97,11 @@ final class ProjectContractTests: XCTestCase {
         // The icon shows the selected option, not whether the schedule is keeping the Mac awake right now.
         XCTAssertTrue(app.contains("MenuBarIcon.imageName(for: mode)"))
         XCTAssertFalse(app.contains("!disabled ? \"moon.fill\""))
+        // While the selected mode lets the Mac sleep, the icon is dimmed and the menu says why under the mode.
+        XCTAssertTrue(app.contains("appearsDisabled = pauseReason != nil"))
+        XCTAssertTrue(app.contains("if isSelected, let note = state.pauseNote"))
+        let russian = try text("App/ru.lproj/Localizable.strings")
+        XCTAssertTrue(russian.contains("\"Now Mac sleeps as usual: %@\" = \"Сейчас Мак засыпает как обычно: %@\""))
     }
 
     func testAppRegistersTheHelperAgainWhenMacOSReportsItNotFound() throws {
