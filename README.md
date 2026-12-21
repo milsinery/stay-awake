@@ -1,14 +1,14 @@
 # Stay Awake
 
-A macOS menu bar app that keeps your Mac awake — even with the lid closed — on weekdays from 8 AM to 8 PM while it's on Wi-Fi. At night, on weekends and off Wi-Fi the Mac sleeps as usual, so it won't run hot in a bag.
+A macOS menu bar app that keeps your Mac awake — even with the lid closed — on weekdays from 8 AM to 8 PM while it's on Wi-Fi or Ethernet. At night, on weekends and off the network the Mac sleeps as usual, so it won't run hot in a bag.
 
 ## Menu
 
 - **Allow Sleep** — the Mac sleeps whenever macOS decides to.
-- **Stay Awake** — the Mac doesn't sleep on weekdays 8 AM – 8 PM while connected to Wi-Fi; otherwise it sleeps as usual.
-- **By Rule** — your own rule, set right in the menu once this mode is selected: days of the week, hours (all day or a range, overnight too), and whether to require Wi-Fi and the power adapter. By default it is every day, all day with no conditions, so the Mac never sleeps.
+- **Stay Awake** — the Mac doesn't sleep on weekdays 8 AM – 8 PM while connected to Wi-Fi or Ethernet; otherwise it sleeps as usual.
+- **By Rule** — your own rule, set right in the menu once this mode is selected: days of the week, hours (all day or a range, overnight too), and whether to require Wi-Fi or Ethernet and the power adapter. By default it is every day, all day with no conditions, so the Mac never sleeps.
 
-**⌃⌥⌘S** switches between Allow Sleep and Stay Awake from any app. The rule is re-checked every 10 seconds, so the Mac goes back to staying awake by itself in the morning or once Wi-Fi reconnects.
+**⌃⌥⌘S** switches between Allow Sleep and Stay Awake from any app. The rule is re-checked every 10 seconds, so the Mac goes back to staying awake by itself in the morning or once the network reconnects.
 
 The icon shows the current state: ☀️ the Mac stays awake, 📅 it stays awake by your rule, 🌙 it sleeps as usual. When the schedule pauses Stay Awake, the icon's tooltip says why.
 
@@ -22,7 +22,7 @@ Stay Awake does not ask for an admin password and does not install a sudoers rul
 
 The helper allows sleep again when the app quits, when the last connection drops, when it is unregistered, when `pmset` fails while trying to keep the Mac awake, and whenever the helper itself starts — including after a crash, because launchd restarts it and startup sets `disablesleep` back to `0`.
 
-The power adapter is checked through IOKit. Wi-Fi is checked through CoreWLAN rather than `NWPathMonitor`, which reports Wi-Fi as unavailable while a VPN is active.
+The power adapter is checked through IOKit. Wi-Fi is checked through CoreWLAN rather than `NWPathMonitor`, which reports Wi-Fi as unavailable while a VPN is active. Ethernet counts when a port of that type (built-in, a USB or Thunderbolt adapter, a dock) has an IPv4 address in the system network store.
 
 ## First launch
 
