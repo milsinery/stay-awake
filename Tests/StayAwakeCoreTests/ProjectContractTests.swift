@@ -84,7 +84,7 @@ final class ProjectContractTests: XCTestCase {
 
         let russian = try text("App/ru.lproj/Localizable.strings")
         XCTAssertTrue(russian.contains("\"Allow Sleep\" = \"Разрешить сон\""))
-        XCTAssertTrue(russian.contains("\"Stay Awake\" = \"Не засыпать\""))
+        XCTAssertTrue(russian.contains("\"Stay Awake\" = \"Бодрствовать\""))
         XCTAssertTrue(russian.contains("\"By Rule\" = \"По правилу\""))
         XCTAssertTrue(russian.contains("\"no Wi-Fi or Ethernet\" = \"нет Wi-Fi и кабеля\""))
         XCTAssertTrue(russian.contains("\"on battery\" = \"работает от батареи\""))

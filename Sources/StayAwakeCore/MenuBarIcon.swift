@@ -19,3 +19,16 @@ public enum MenuBarIcon {
     /// Height and width of the icon in the menu bar, in points.
     public static let pointSize: Double = 16
 }
+
+/// The menu's width follows its longest subtitle line, so a known line never wraps.
+/// A rule the user built can be longer than the maximum; only then does a line wrap.
+public enum MenuLayout {
+    public static let minWidth: Double = 290
+    public static let maxWidth: Double = 400
+    /// Text starts after the checkmark column (32 pt) and ends before the trailing inset (14 pt).
+    public static let textInsets: Double = 32 + 14
+
+    public static func width(forLongestLine line: Double) -> Double {
+        min(maxWidth, max(minWidth, (line + textInsets).rounded(.up)))
+    }
+}

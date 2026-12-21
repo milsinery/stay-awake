@@ -33,9 +33,12 @@ extension Schedule {
         let calendar = Calendar.current
         let weekday = calendar.component(.weekday, from: now)
         let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
-        switch pause(weekday: weekday, minute: minute, wifiConnected: wifiConnected(), onPower: onPower()) {
-        case nil:
-            return nil
+        return pause(weekday: weekday, minute: minute, wifiConnected: wifiConnected(), onPower: onPower())
+            .map(Schedule.text(for:))
+    }
+
+    static func text(for pause: Pause) -> String {
+        switch pause {
         case .noWifi:
             return L("no Wi-Fi or Ethernet")
         case .onBattery:
@@ -101,6 +104,7 @@ private final class Hover: ObservableObject {
 private final class MenuState: ObservableObject {
     static let shared = MenuState()
     @Published var pauseNote: String?
+    @Published var width = CGFloat(MenuLayout.minWidth)
 }
 
 // A menu row drawn as a SwiftUI view: picking a regular menu item would close the menu.
@@ -142,7 +146,8 @@ private struct MenuRow: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer()
+                // The text column fills the row instead of sharing it with a spacer, so a subtitle wraps only at the edge.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if let shortcut {
                     Text(shortcut).foregroundStyle(secondary)
                 }
@@ -165,7 +170,7 @@ private struct MenuRow: View {
             }
         }
         .padding(.horizontal, 5)
-        .frame(width: 290)
+        .frame(width: state.width)
     }
 }
 
@@ -202,6 +207,7 @@ private struct CustomScheduleMenuView: View {
     @AppStorage("customEnd") private var end = Schedule.customDefault.end
     @AppStorage("customWifi") private var wifi = Schedule.customDefault.wifi
     @AppStorage("customPower") private var power = Schedule.customDefault.power
+    @ObservedObject private var state = MenuState.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -228,7 +234,7 @@ private struct CustomScheduleMenuView: View {
         .padding(.leading, 32)
         .padding(.trailing, 14)
         .padding(.vertical, 3)
-        .frame(width: 290)
+        .frame(width: state.width)
     }
 
     private func dayButton(_ weekday: Int) -> some View {
@@ -512,6 +518,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.appearsDisabled = pauseReason != nil
         let pauseNote = pauseReason.map { String(format: L("Now Mac sleeps as usual: %@"), $0) }
         MenuState.shared.pauseNote = pauseNote
+        MenuState.shared.width = menuWidth()
         if let pauseNote {
             statusItem.button?.toolTip = pauseNote
         } else if disabled {
@@ -528,6 +535,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         resizeMenuViews()
         // SwiftUI redraws the rows on the next run loop pass, so measure again once it has.
         DispatchQueue.main.async { self.resizeMenuViews() }
+    }
+
+    // As wide as the longest subtitle or pause note the open menu can show, so they stay on one line.
+    // Every possible note counts, not just the current one, so the menu doesn't change width while open.
+    private func menuWidth() -> CGFloat {
+        var lines = [L("macOS default"), Schedule.standard.summary]
+        if mode != .custom { lines.append(Schedule.custom.summary) }
+        if mode != .sleep {
+            lines += Schedule.Pause.allCases.map { String(format: L("Now Mac sleeps as usual: %@"), Schedule.text(for: $0)) }
+        }
+        // Measured with SwiftUI, which draws them: NSString measures the same text a few points narrower.
+        let longest = lines.map { NSHostingView(rootView: Text($0).font(.system(size: 11)).fixedSize()).fittingSize.width }.max() ?? 0
+        return CGFloat(MenuLayout.width(forLongestLine: Double(longest)))
     }
 
     // Rows change height as their subtitle and pause note come and go; the open menu re-lays out to the new size.
