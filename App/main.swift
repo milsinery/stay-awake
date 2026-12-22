@@ -16,6 +16,27 @@ private let appLocale = Locale(identifier: Bundle.main.preferredLocalizations.fi
 
 typealias Mode = SleepMode
 
+// The internal battery in percent, nil on a Mac without one. A UPS or a connected device is a power source too.
+private func batteryLevel() -> Int? {
+    guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+          let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else {
+        return nil
+    }
+    for source in sources {
+        guard let description = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+              description[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+              let current = description[kIOPSCurrentCapacityKey] as? Int,
+              let capacity = description[kIOPSMaxCapacityKey] as? Int else {
+            continue
+        }
+        return SleepPolicy.batteryPercent(current: current, capacity: capacity)
+    }
+    return nil
+}
+
+// A Mac mini or an iMac has no battery: the limit is neither shown nor mentioned there.
+private let hasBattery = batteryLevel() != nil
+
 extension Schedule {
     static var custom: Schedule {
         let defaults = UserDefaults.standard
@@ -25,15 +46,17 @@ extension Schedule {
             start: defaults.object(forKey: "customStart") as? Int ?? customDefault.start,
             end: defaults.object(forKey: "customEnd") as? Int ?? customDefault.end,
             wifi: defaults.object(forKey: "customWifi") as? Bool ?? customDefault.wifi,
-            power: defaults.object(forKey: "customPower") as? Bool ?? customDefault.power
+            power: defaults.object(forKey: "customPower") as? Bool ?? customDefault.power,
+            battery: defaults.object(forKey: "customBattery") as? Bool ?? customDefault.battery,
+            batteryLimit: defaults.object(forKey: "customBatteryLimit") as? Int ?? customDefault.batteryLimit
         )
     }
 
-    func pauseReason(at now: Date, wifiConnected: () -> Bool, onPower: () -> Bool) -> String? {
+    func pauseReason(at now: Date, wifiConnected: () -> Bool, onPower: () -> Bool, batteryLevel: () -> Int?) -> String? {
         let calendar = Calendar.current
         let weekday = calendar.component(.weekday, from: now)
         let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
-        return pause(weekday: weekday, minute: minute, wifiConnected: wifiConnected(), onPower: onPower())
+        return pause(weekday: weekday, minute: minute, wifiConnected: wifiConnected(), onPower: onPower(), batteryLevel: batteryLevel())
             .map(Schedule.text(for:))
     }
 
@@ -43,6 +66,8 @@ extension Schedule {
             return L("no Wi-Fi or Ethernet")
         case .onBattery:
             return L("on battery")
+        case .lowBattery:
+            return L("low battery")
         case .offSchedule:
             return L("off schedule")
         }
@@ -58,7 +83,16 @@ extension Schedule {
         }
         if wifi { parts.append(L("on Wi-Fi or Ethernet")) }
         if power { parts.append(L("on power")) }
+        if guardsBattery && hasBattery { parts.append(String(format: L("battery above %@"), Schedule.percent(batteryLimit))) }
         return parts.joined(separator: ", ")
+    }
+
+    // Percent in the app's language, like the hours: "10%" in English, "10 %" in Russian.
+    static func percent(_ value: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .percent
+        formatter.locale = appLocale
+        return formatter.string(from: NSNumber(value: Double(value) / 100)) ?? "\(value)%"
     }
 
     private var daysSummary: String {
@@ -195,10 +229,51 @@ private struct MenuSwitchStyle: ToggleStyle {
     }
 }
 
+// The system slider draws grey inside a menu too, as if it were locked, so draw one that looks like it in the accent colour.
+// Click or drag anywhere on it; the value snaps to the step.
+private struct MenuSlider: View {
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    let step: Int
+    private let knob: CGFloat = 16
+
+    var body: some View {
+        GeometryReader { geometry in
+            let usable = max(1, geometry.size.width - knob)
+            let fraction = CGFloat(value - range.lowerBound) / CGFloat(range.upperBound - range.lowerBound)
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(0.15))
+                    .frame(height: 4)
+                    .padding(.horizontal, knob / 2)
+                Capsule()
+                    .fill(Color(nsColor: .controlAccentColor))
+                    .frame(width: usable * fraction, height: 4)
+                    .offset(x: knob / 2)
+                Circle()
+                    .fill(Color.white)
+                    .shadow(color: .black.opacity(0.3), radius: 1, y: 0.5)
+                    .frame(width: knob, height: knob)
+                    .offset(x: usable * fraction)
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                let position = min(1, max(0, (drag.location.x - knob / 2) / usable))
+                let raw = Double(range.lowerBound) + Double(position) * Double(range.upperBound - range.lowerBound)
+                let snapped = Int((raw / Double(step)).rounded()) * step
+                // Every write re-applies the rule, so write only when the value actually moves.
+                if snapped != value { value = snapped }
+            })
+        }
+        .frame(height: 20)
+    }
+}
+
 // Custom settings, shown right in the menu under the Custom row while Custom is selected.
 // Each part is its own menu item: the hours are hidden as an item, so no view ever changes height.
 private struct CustomScheduleMenuView: View {
-    enum Part { case days, hours, conditions }
+    enum Part { case days, hours, conditions, battery, batteryLimit }
 
     let part: Part
     @AppStorage("customDays") private var days = Schedule.customDefault.days
@@ -207,6 +282,8 @@ private struct CustomScheduleMenuView: View {
     @AppStorage("customEnd") private var end = Schedule.customDefault.end
     @AppStorage("customWifi") private var wifi = Schedule.customDefault.wifi
     @AppStorage("customPower") private var power = Schedule.customDefault.power
+    @AppStorage("customBattery") private var battery = Schedule.customDefault.battery
+    @AppStorage("customBatteryLimit") private var batteryLimit = Schedule.customDefault.batteryLimit
     @ObservedObject private var state = MenuState.shared
 
     var body: some View {
@@ -227,6 +304,17 @@ private struct CustomScheduleMenuView: View {
             case .conditions:
                 switchRow(L("Only on Wi-Fi or Ethernet"), isOn: $wifi)
                 switchRow(L("Only on power adapter"), isOn: $power)
+            case .battery:
+                switchRow(String(format: L("Only with battery above %@"), Schedule.percent(batteryLimit)), isOn: $battery)
+            case .batteryLimit:
+                HStack(spacing: 8) {
+                    Text(Schedule.percent(Schedule.batteryLimits.lowerBound))
+                    MenuSlider(value: $batteryLimit, range: Schedule.batteryLimits, step: Schedule.batteryLimitStep)
+                    Text(Schedule.percent(Schedule.batteryLimits.upperBound))
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(L("Battery limit"))
             }
         }
         .font(.system(size: 13))
@@ -298,6 +386,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let customDaysItem = NSMenuItem()
     private let customHoursItem = NSMenuItem()
     private let customConditionsItem = NSMenuItem()
+    private let customBatteryItem = NSMenuItem()
+    private let customBatteryLimitItem = NSMenuItem()
     private let quitItem = NSMenuItem()
     private let daemonClient = DaemonClient()
     private var timer: Timer?
@@ -335,6 +425,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         customDaysItem.view = NSHostingView(rootView: CustomScheduleMenuView(part: .days))
         customHoursItem.view = NSHostingView(rootView: CustomScheduleMenuView(part: .hours))
         customConditionsItem.view = NSHostingView(rootView: CustomScheduleMenuView(part: .conditions))
+        customBatteryItem.view = NSHostingView(rootView: CustomScheduleMenuView(part: .battery))
+        customBatteryLimitItem.view = NSHostingView(rootView: CustomScheduleMenuView(part: .batteryLimit))
         quitItem.view = NSHostingView(rootView: MenuRow(title: L("Quit"), shortcut: "⌘Q") { NSApp.terminate(nil) })
 
         let menu = NSMenu()
@@ -346,6 +438,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(customDaysItem)
         menu.addItem(customHoursItem)
         menu.addItem(customConditionsItem)
+        menu.addItem(customBatteryItem)
+        menu.addItem(customBatteryLimitItem)
         menu.addItem(.separator())
         menu.addItem(quitItem)
         statusItem.menu = menu
@@ -438,7 +532,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .awake: schedule = .standard
         case .custom: schedule = .custom
         }
-        return schedule.pauseReason(at: Date(), wifiConnected: isNetworkConnected, onPower: isOnPower)
+        return schedule.pauseReason(at: Date(), wifiConnected: isNetworkConnected, onPower: isOnPower, batteryLevel: batteryLevel)
     }
 
     func menuWillOpen(_ menu: NSMenu) {
@@ -539,6 +633,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         customDaysItem.isHidden = mode != .custom
         customHoursItem.isHidden = mode != .custom || Schedule.custom.allDay
         customConditionsItem.isHidden = mode != .custom
+        // On the power adapter only, the limit has nothing to guard; a Mac without a battery has no limit at all.
+        customBatteryItem.isHidden = mode != .custom || Schedule.custom.power || !hasBattery
+        customBatteryLimitItem.isHidden = customBatteryItem.isHidden || !Schedule.custom.battery
         resizeMenuViews()
         // SwiftUI redraws the rows on the next run loop pass, so measure again once it has.
         DispatchQueue.main.async { self.resizeMenuViews() }
@@ -556,7 +653,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // Rows change height as their subtitle and pause note come and go; the open menu re-lays out to the new size.
     private func resizeMenuViews() {
-        for item in [sleepItem, awakeItem, customItem, customDaysItem, customHoursItem, customConditionsItem, quitItem] {
+        for item in [sleepItem, awakeItem, customItem, customDaysItem, customHoursItem, customConditionsItem, customBatteryItem, customBatteryLimitItem, quitItem] {
             guard let view = item.view else { continue }
             view.layoutSubtreeIfNeeded()
             let size = view.fittingSize
