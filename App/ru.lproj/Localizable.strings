@@ -11,6 +11,8 @@
 "To" = "До";
 "Only on Wi-Fi or Ethernet" = "Только при Wi-Fi или кабеле";
 "Only on power adapter" = "Только от сети";
+"Only with battery above %@" = "Только при заряде выше %@";
+"Battery limit" = "Порог заряда";
 
 /* Rule summaries */
 "No days selected" = "Дни не выбраны";
@@ -20,6 +22,7 @@
 "Weekends" = "По выходным";
 "on Wi-Fi or Ethernet" = "при Wi-Fi или кабеле";
 "on power" = "от сети";
+"battery above %@" = "заряд выше %@";
 
 /* Menu bar icon */
 "Awake" = "Не засыпает";
@@ -27,6 +30,7 @@
 "Now Mac sleeps as usual: %@" = "Сейчас Мак засыпает как обычно: %@";
 "no Wi-Fi or Ethernet" = "нет Wi-Fi и кабеля";
 "on battery" = "работает от батареи";
+"low battery" = "низкий заряд";
 "off schedule" = "вне расписания";
 "Mac stays awake, even with the lid closed" = "Мак не уснёт, даже с закрытой крышкой";
 "Mac stays awake by your rule, even with the lid closed" = "Мак не уснёт по вашему правилу, даже с закрытой крышкой";
