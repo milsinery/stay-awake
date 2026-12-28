@@ -5,8 +5,10 @@ A macOS menu bar app that keeps your Mac awake — even with the lid closed — 
 ## Menu
 
 - **Allow Sleep** — the Mac sleeps whenever macOS decides to.
-- **Stay Awake** — the Mac doesn't sleep on weekdays 8 AM – 8 PM while connected to Wi-Fi or Ethernet; otherwise it sleeps as usual.
-- **By Rule** — your own rule, set right in the menu once this mode is selected: days of the week, hours (all day or a range, overnight too), and whether to require Wi-Fi or Ethernet and the power adapter. By default it is every day, all day with no conditions, so the Mac never sleeps.
+- **Stay Awake** — the Mac doesn't sleep on weekdays 8 AM – 8 PM while connected to Wi-Fi or Ethernet and, on battery, while the charge is above 10 %; otherwise it sleeps as usual.
+- **By Rule** — your own rule, set right in the menu once this mode is selected: days of the week, hours (all day or a range, overnight too), whether to require Wi-Fi or Ethernet and the power adapter, and the battery limit (5–50 %, or off). By default it is every day, all day, and only above 10 % on battery. The battery limit is hidden while the rule requires the power adapter, since the Mac then stays awake only while charging.
+
+On a Mac without a battery the limit is neither shown nor applied.
 
 **⌃⌥⌘S** switches between Allow Sleep and Stay Awake from any app. The rule is re-checked every 10 seconds, so the Mac goes back to staying awake by itself in the morning or once the network reconnects.
 
@@ -22,7 +24,7 @@ Stay Awake does not ask for an admin password and does not install a sudoers rul
 
 The helper allows sleep again when the app quits, when the last connection drops, when it is unregistered, when `pmset` fails while trying to keep the Mac awake, and whenever the helper itself starts — including after a crash, because launchd restarts it and startup sets `disablesleep` back to `0`.
 
-The power adapter is checked through IOKit. Wi-Fi is checked through CoreWLAN rather than `NWPathMonitor`, which reports Wi-Fi as unavailable while a VPN is active. Ethernet counts when a port of that type (built-in, a USB or Thunderbolt adapter, a dock) has an IPv4 address in the system network store.
+The power adapter and the battery charge are checked through IOKit. Wi-Fi is checked through CoreWLAN rather than `NWPathMonitor`, which reports Wi-Fi as unavailable while a VPN is active. Ethernet counts when a port of that type (built-in, a USB or Thunderbolt adapter, a dock) has an IPv4 address in the system network store.
 
 ## First launch
 
